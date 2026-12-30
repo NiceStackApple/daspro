@@ -1,7 +1,7 @@
 Notasi & Catatan
 Author  : Nico Tsaqif Ramadhanu Al Habib
 NIM     : A11.2026.16637
-Tanggal : 29 Desember 2026
+Tanggal : 30 Desember 2026
 
 //JUDUL
 RUANGKELAS (Sistem Penjadwalan Ruangan)
@@ -11,93 +11,60 @@ const HARI <-- 6
 const SESI <-- 4
 const MAXFAS <-- 15
 const MAXRUANG <-- 100
-const MAXJADWAL <-- MAXRUANG * HARI * SESI
 
 Ruangan = record
     nama : string
-    kode, kapasitas : integer
     fasilitas[0...14] : array of string
+    kode, kapasitas, jumlahFasilitas : integer
     jumlahTiapFasilitas[0...14] : array of integer
-    jumlahFasilitas : integer
     status[0...5][0...3] : array of integer
     aktif : boolean
 end record
 
 Jadwal = record
+    namaPeminjam : string
     kodeRuang, hari, sesi, peserta : integer
 end record
 
 //Seluruh variabel dikumpulkan di satu tempat
 ru[0...99] : array of Ruangan
-temp, terpadat : Ruangan
+terpadat : Ruangan
 Jad[0...2399] : array of Jadwal
 
-x, y, z, i, j, k, h, s, p : integer
-jmlfas, jmlruang, jmljadwal, jmlAktif : integer
-nextKode : integer <-- 1
-pilihan, sub, pil, arah, kd, idx : integer
-idxMax, maxSlot, slot, totalSlot, totalTerpakai, pakai : integer
-persen, totalPersen, rataRata : real
-lanjut, yakin, lihat : character
-ketemu, ada, tukar, ok : boolean
-namaCari, fasCari, nm : string
+y, z, x, i, h, s, p : integer
+pilihan, pilEdit, pilHapus, pilihanRuang, idxEdit, noFas : integer
+jmlfas, jmlruang, jmlPesan, jmlAktif : integer
+totalPakai, pakai, idxMax, maxSlot : integer
+persen, totalPersen : real
+fasCari : string
+lanjut, pilKembali : character
+ruanganValid, ok, ada : boolean
 
 
 //DISKRIPSI
 
-//----- FUNGSI (mengembalikan nilai) -----
+//----- FUNGSI & PROSEDUR BANTU -----
 function namaHari(noHari : integer) -> string
 {
     ubah angka 1 sampai 6 menjadi "Senin" sampai "Sabtu"
     selain itu kembalikan "-"
 }
 
-function cariKode(kdCari : integer, hanyaAktif : boolean) -> integer
-{
-    k <-- 0
-    while (k < jmlruang)
-    {
-        if (ru[k].kode = kdCari dan (hanyaAktif = false atau ru[k].aktif = true)) then
-            return k
-        k <-- k + 1
-    }
-    return -1
-}
-
-function hitungAktif() -> integer
-{
-    i <-- 0; jmlAktif <-- 0
-    while (i < jmlruang)
-    {
-        if (ru[i].aktif = true) then
-            jmlAktif <-- jmlAktif + 1
-        i <-- i + 1
-    }
-    return jmlAktif
-}
-
 function hitungTerpakai(r : Ruangan) -> integer
 {
-    h <-- 0; slot <-- 0
-    while (h < HARI)
+    hh <-- 0; total <-- 0
+    while (hh < HARI)
     {
-        s <-- 0
-        while (s < SESI)
+        ss <-- 0
+        while (ss < SESI)
         {
-            if (r.status[h][s] = 1) then
-                slot <-- slot + 1
-            s <-- s + 1
+            if (r.status[hh][ss] = 1) then
+                total <-- total + 1
+            ss <-- ss + 1
         }
-        h <-- h + 1
+        hh <-- hh + 1
     }
-    return slot
-}
-
-function hitungPersen(r : Ruangan) -> real
-{
-    if (HARI * SESI = 0) then
-        return 0
-    return (hitungTerpakai(r) * 100.0) / (HARI * SESI)
+    return total
 }
 
 function ambilTerpadat() -> Ruangan
@@ -115,32 +82,93 @@ function ambilTerpadat() -> Ruangan
     return ru[idxMax]
 }
 
+procedure tunggu()
+{
+    repeat
+    {
+        output "Ketik y untuk kembali..."
+        input pilKembali
+    }
+    until (pilKembali = 'y' atau pilKembali = 'Y')
+}
+
+function hitungAktif() -> integer
+{
+    jmlAktif <-- 0; i <-- 0
+    while (i < jmlruang)
+    {
+        if (ru[i].aktif = true) then
+            jmlAktif <-- jmlAktif + 1
+        i <-- i + 1
+    }
+    return jmlAktif
+}
+
+function listRuang(statusAktif : boolean) -> boolean
+{
+    ketemu <-- false; i <-- 0
+    while (i < jmlruang)
+    {
+        if (ru[i].aktif = statusAktif) then
+        {
+            output ru[i].kode, ru[i].nama, ru[i].kapasitas
+            ketemu <-- true
+        }
+        i <-- i + 1
+    }
+    return ketemu
+}
+
+function pilihIdx(pesan : string, maks : integer) -> boolean
+{
+    output pesan, "(1-", maks, ")"
+    input idxEdit
+    if (idxEdit < 1 atau idxEdit > maks) then
+    {
+        output "Nomor tidak ditemukan!"
+        return false
+    }
+    idxEdit <-- idxEdit - 1
+    return true
+}
+
+procedure inputHariSesi()
+{
+    repeat input h until (h >= 1 dan h <= HARI)
+    repeat input s until (s >= 1 dan s <= SESI)
+}
+
+procedure inputPeserta()
+{
+    repeat input p until (p > 0)
+}
+
 //----- PROSEDUR MENU 1 - 9 -----
-procedure InputData()
+
+//Menu 1: Tambah ruangan dan fasilitas
+procedure tambahDataRuangan()
 {
     repeat
     {
         if (x >= MAXRUANG) then
         {
-            output "Data ruangan penuh"
+            output "Data ruangan penuh!"
             berhenti
         }
-        input nama ruangan (ulangi jika kosong atau spasi)
-        input kapasitas ruangan (ulangi jika <= 0)
-        ru[x].kode <-- nextKode
-        nextKode <-- nextKode + 1
+        repeat input ru[x].nama until (nama tidak kosong atau spasi)
+        repeat input ru[x].kapasitas until (kapasitas > 0)
+        ru[x].kode <-- x + 1
         ru[x].aktif <-- true
-        input jumlah fasilitas (0 sampai MAXFAS)
+        repeat input jmlfas until (jmlfas >= 0 dan jmlfas <= MAXFAS)
         ru[x].jumlahFasilitas <-- jmlfas
 
         y <-- 0
         while (y < jmlfas)
         {
-            input nama fasilitas (tidak kosong)
-            input jumlah fasilitas (> 0)
+            input ru[x].fasilitas[y]
+            input ru[x].jumlahTiapFasilitas[y]
             y <-- y + 1
         }
-
         x <-- x + 1
         jmlruang <-- x
         input lanjut (Y/T)
@@ -148,11 +176,13 @@ procedure InputData()
     until (lanjut tidak sama dengan 'Y' dan lanjut tidak sama dengan 'y')
 }
 
-procedure TampilRuang()
+//Menu 2: Tampil tabel ruangan aktif
+procedure tampilDataRuangan()
 {
     if (hitungAktif() = 0) then
     {
-        output "Belum ada data ruangan aktif"
+        output "Belum ada data ruangan aktif!"
+        tunggu()
         return
     }
     output header tabel (Kode, Nama, Kapasitas, Fasilitas, Jml)
@@ -161,245 +191,293 @@ procedure TampilRuang()
     {
         if (ru[z].aktif = true) then
         {
-            output kode, nama, kapasitas ruangan
+            output ru[z].kode, ru[z].nama, ru[z].kapasitas
+            y <-- 0
+            while (y < ru[z].jumlahFasilitas)
+            {
+                output ru[z].fasilitas[y], ru[z].jumlahTiapFasilitas[y]
+                y <-- y + 1
+            }
             if (ru[z].jumlahFasilitas = 0) then
                 output "-", "-"
-            else
-            {
-                y <-- 0
-                while (y < ru[z].jumlahFasilitas)
-                {
-                    output nama fasilitas dan jumlahnya
-                    y <-- y + 1
-                }
-            }
         }
         z <-- z + 1
     }
+    tunggu()
 }
 
-procedure CariRuang()
+//Menu 3: Edit data ruangan aktif
+procedure editDataRuangan()
 {
-    if (hitungAktif() = 0) then return
-    input sub (1=Kode, 2=Nama)
-    if (sub = 1) then
+    if (hitungAktif() = 0) then
     {
-        input kd
-        idx <-- cariKode(kd, true)
-        if (idx = -1) then output "Ruangan tidak ditemukan"
-        else output kode, nama, kapasitas ru[idx]
+        output "Belum ada ruangan aktif!"
+        return
     }
-    else if (sub = 2) then
+    if (pilihIdx("Kode ruangan", jmlruang) = false atau ru[idxEdit].aktif = false) then
+        return
+
+    repeat
     {
-        ketemu <-- false
-        input namaCari
-        z <-- 0
-        while (z < jmlruang)
+        output "1.Nama 2.Kapasitas 3.Fasilitas 4.Jumlah 5.Kembali"
+        input pilEdit
+        if (pilEdit = 1) then
+            input ru[idxEdit].nama
+        else if (pilEdit = 2) then
+            input ru[idxEdit].kapasitas
+        else if (pilEdit = 3 atau pilEdit = 4) then
         {
-            if (ru[z].aktif = true dan ru[z].nama = namaCari) then
+            if (ru[idxEdit].jumlahFasilitas = 0) then
+                output "Belum punya fasilitas!"
+            else
             {
-                output kode, nama, kapasitas ru[z]
-                ketemu <-- true
+                input noFas (1 sampai jumlahFasilitas)
+                if (pilEdit = 3) then input ru[idxEdit].fasilitas[noFas - 1]
+                else input ru[idxEdit].jumlahTiapFasilitas[noFas - 1]
             }
-            z <-- z + 1
         }
-        if (ketemu = false) then output "Ruangan tidak ditemukan"
     }
+    until (pilEdit = 5)
 }
 
-procedure UbahRuang()
-{
-    if (hitungAktif() = 0) then return
-    TampilRuang()
-    input kd
-    idx <-- cariKode(kd, true)
-    if (idx = -1) then return
-    input pil (1=Nama, 2=Kapasitas, 3=Fasilitas)
-    switch (pil)
-    {
-        1 : input nama baru (tidak kosong)
-        2 : input kapasitas baru (> 0)
-        3 : input jumlah & daftar fasilitas baru pakai while
-        default : output "Pilihan tidak valid"
-    }
-}
-
-procedure HapusRuang()
+//Menu 4: Hapus logis dan aktifkan ulang ruangan
+procedure hapusDataRuangan()
 {
     if (jmlruang = 0) then return
-    input sub (1=Hapus/nonaktifkan, 2=Aktifkan ulang)
-    if (sub = 1) then
+    repeat
     {
-        TampilRuang()
-        input kd
-        idx <-- cariKode(kd, true)
-        if (idx = -1) then return
-        input yakin (Y/T)
-        if (yakin = 'Y' atau yakin = 'y') then
-            ru[idx].aktif <-- false
-    }
-    else if (sub = 2) then
-    {
-        tampilkan semua ruang yang aktif = false
-        input kd
-        idx <-- cariKode(kd, false)
-        if (idx tidak sama dengan -1 dan ru[idx].aktif = false) then
-            ru[idx].aktif <-- true
-    }
-}
-
-procedure UrutkanRuang()
-{
-    if (hitungAktif() < 2) then return
-    input arah (1=Ascending, 2=Descending)
-    i <-- 0
-    while (i < jmlruang - 1)
-    {
-        j <-- 0
-        while (j < jmlruang - 1 - i)
+        output "1.Nonaktifkan  2.Aktifkan ulang  3.Kembali"
+        input pilHapus
+        if (pilHapus = 1 atau pilHapus = 2) then
         {
-            tukar <-- false
-            if (arah = 1 dan ru[j].kapasitas > ru[j + 1].kapasitas) then tukar <-- true
-            if (arah = 2 dan ru[j].kapasitas < ru[j + 1].kapasitas) then tukar <-- true
-            if (tukar = true) then
+            target <-- (pilHapus = 1)
+            if (listRuang(target) = false) then
+                output "Daftar kosong!"
+            else if (pilihIdx("Kode ruangan", jmlruang) dan ru[idxEdit].aktif = target) then
             {
-                temp <-- ru[j]
-                ru[j] <-- ru[j + 1]
-                ru[j + 1] <-- temp
+                input lanjut (Y/T)
+                if (lanjut = 'Y' atau lanjut = 'y') then
+                    ru[idxEdit].aktif <-- bukan target    { hapus logis tanpa jmlruang-- }
             }
-            j <-- j + 1
         }
-        i <-- i + 1
     }
-    TampilRuang()
+    until (pilHapus = 3)
 }
 
-procedure PesanRuang()
+//Menu 5: Input pemesanan ruang (cek benturan dan kapasitas)
+procedure inputPemesanan()
 {
-    if (hitungAktif() = 0) then return
-    input sub (1=Pesan Ruang, 2=Riwayat, 3=Cari Ruang Kosong)
-    if (sub = 1) then
+    if (hitungAktif() = 0 atau jmlPesan >= MAXRUANG * HARI * SESI) then return
+    input Jad[jmlPesan].namaPeminjam
+
+    ruanganValid <-- false
+    while (ruanganValid = false)
     {
-        TampilRuang()
-        input kd
-        idx <-- cariKode(kd, true)
-        if (idx = -1) then return
-        input h (1-6), s (1-4), p (> 0)
-        if (ru[idx].status[h - 1][s - 1] = 1) then
-            output "DITOLAK: Jadwal bentrok"
-        else if (p > ru[idx].kapasitas) then
-            output "DITOLAK: Kapasitas kurang"
+        listRuang(true)
+        input pilihanRuang
+        if (pilihanRuang >= 1 dan pilihanRuang <= jmlruang dan ru[pilihanRuang - 1].aktif = true) then
+            ruanganValid <-- true
         else
-        {
-            ru[idx].status[h - 1][s - 1] <-- 1
-            simpan kodeRuang, h, s, p ke Jad[jmljadwal]
-            jmljadwal <-- jmljadwal + 1
-            output "BERHASIL: Ruangan dipesan"
-        }
+            output "Ruangan tidak valid!"
     }
-    else if (sub = 2) then
+
+    inputHariSesi()
+    inputPeserta()
+
+    if (ru[pilihanRuang - 1].status[h - 1][s - 1] = 1) then
+        output "DITOLAK: Jadwal bentrok!"
+    else if (p > ru[pilihanRuang - 1].kapasitas) then
+        output "DITOLAK: Kapasitas kurang!"
+    else
     {
-        z <-- 0
-        while (z < jmljadwal)
-        {
-            output riwayat pesanan ke-(z+1) dari Jad[z]
-            z <-- z + 1
-        }
+        ru[pilihanRuang - 1].status[h - 1][s - 1] <-- 1
+        simpan kodeRuang, h, s, p ke Jad[jmlPesan]
+        jmlPesan <-- jmlPesan + 1
+        output "Pemesanan berhasil!"
     }
-    else if (sub = 3) then
-    {
-        input h (1-6), s (1-4)
-        ada <-- false; z <-- 0
-        while (z < jmlruang)
-        {
-            if (ru[z].aktif = true dan ru[z].status[h - 1][s - 1] = 0) then
-            {
-                output kode, nama, kapasitas ru[z]
-                ada <-- true
-            }
-            z <-- z + 1
-        }
-        if (ada = false) then output "Tidak ada ruang kosong"
-    }
+    tunggu()
 }
 
-procedure AnalisisRuang()
+//Menu 6: Tampil tabel pemesanan
+procedure tampilPemesanan()
 {
-    if (hitungAktif() = 0) then return
-    totalSlot <-- HARI * SESI; totalTerpakai <-- 0; totalPersen <-- 0
+    if (jmlPesan = 0) then
+    {
+        output "Belum ada pemesanan!"
+        tunggu()
+        return
+    }
+    output header tabel (ID, Peminjam, Ruangan, Hari, Sesi, Peserta)
+    z <-- 0
+    while (z < jmlPesan)
+    {
+        output z + 1, Jad[z].namaPeminjam, ru[Jad[z].kodeRuang - 1].nama,
+               Jad[z].hari, Jad[z].sesi, Jad[z].peserta
+        z <-- z + 1
+    }
+    tunggu()
+}
+
+//Menu 7: Edit pemesanan (cek slot baru dulu sebelum lepas slot lama)
+procedure editPemesanan()
+{
+    if (jmlPesan = 0) then { tunggu(); return }
+    if (pilihIdx("ID pemesanan", jmlPesan) = false) then return
+
+    repeat
+    {
+        output "1.Nama 2.Ruangan 3.Hari&Sesi 4.Peserta 5.Kembali"
+        input pilEdit
+        if (pilEdit = 1) then
+            input Jad[idxEdit].namaPeminjam
+        else if (pilEdit = 2) then
+        {
+            listRuang(true)
+            input pilihanRuang
+            cek ruangan valid, tidak bentrok, dan kapasitas cukup
+            jika lolos: kosongkan slot lama (0), isi slot baru (1), ubah kodeRuang
+        }
+        else if (pilEdit = 3) then
+        {
+            inputHariSesi()
+            cek tidak bentrok
+            jika lolos: kosongkan slot lama (0), isi slot baru (1), ubah hari dan sesi
+        }
+        else if (pilEdit = 4) then
+        {
+            inputPeserta()
+            cek p <= kapasitas ruangan, jika lolos ubah Jad[idxEdit].peserta
+        }
+    }
+    until (pilEdit = 5)
+}
+
+//Menu 8: Hapus pemesanan (bebaskan slot 2D dan geser elemen Jad[])
+procedure hapusPemesanan()
+{
+    if (jmlPesan = 0) then { tunggu(); return }
+    if (pilihIdx("ID pemesanan dihapus", jmlPesan) = false) then return
+
+    input lanjut (Y/T)
+    if (lanjut = 'Y' atau lanjut = 'y') then
+    {
+        ru[Jad[idxEdit].kodeRuang - 1].status[Jad[idxEdit].hari - 1][Jad[idxEdit].sesi - 1] <-- 0
+        i <-- idxEdit
+        while (i < jmlPesan - 1)
+        {
+            Jad[i] <-- Jad[i + 1]
+            i <-- i + 1
+        }
+        jmlPesan <-- jmlPesan - 1
+        output "Pemesanan dihapus & jadwal kosong kembali!"
+    }
+    tunggu()
+}
+
+//Sub-menu 9.1: Cari ruang kosong menurut hari dan sesi
+procedure cariRuangKosong()
+{
+    if (hitungAktif() = 0) then { tunggu(); return }
+    inputHariSesi()
+    ada <-- false; z <-- 0
+    while (z < jmlruang)
+    {
+        if (ru[z].aktif = true dan ru[z].status[h - 1][s - 1] = 0) then
+        {
+            output ru[z].kode, ru[z].nama, ru[z].kapasitas
+            ada <-- true
+        }
+        z <-- z + 1
+    }
+    if (ada = false) then output "Tidak ada ruang kosong."
+    tunggu()
+}
+
+//Sub-menu 9.2: Analisis tingkat penggunaan ruang
+procedure analisisPenggunaan()
+{
+    if (hitungAktif() = 0) then { tunggu(); return }
+    totalPakai <-- 0; totalPersen <-- 0
     z <-- 0
     while (z < jmlruang)
     {
         if (ru[z].aktif = true) then
         {
             pakai <-- hitungTerpakai(ru[z])
-            persen <-- hitungPersen(ru[z])
-            totalTerpakai <-- totalTerpakai + pakai
+            persen <-- (pakai * 100.0) / (HARI * SESI)
+            totalPakai <-- totalPakai + pakai
             totalPersen <-- totalPersen + persen
-            output kode, nama, pakai, "/", totalSlot, persen, "%"
+            output ru[z].kode, ru[z].nama, pakai, "/", HARI * SESI, persen, "%"
         }
         z <-- z + 1
     }
-    rataRata <-- totalPersen / jmlAktif
     terpadat <-- ambilTerpadat()
-    output totalTerpakai, rataRata, terpadat.nama
-
-    input lihat (Y/T untuk lihat map jadwal 2D 0/1)
-    if (lihat = 'Y' atau lihat = 'y') then
-    {
-        input kd
-        idx <-- cariKode(kd, true)
-        if (idx = -1) then return
-        cetak tabel 6 hari x 4 sesi berisi angka 0 atau 1 dari ru[idx].status[h][s]
-    }
+    output totalPakai, totalPersen / jmlAktif, terpadat.nama
+    tunggu()
 }
 
-procedure Inovasi()
+//Menu 9: Inovasi & Analisis (4 sub-menu)
+procedure menuInovasi()
 {
-    if (hitungAktif() = 0) then return
-    input sub (1=Rekomendasi Ruang, 2=Peta Jadwal 2D ASCII)
-    if (sub = 1) then
+    if (hitungAktif() = 0) then { tunggu(); return }
+    repeat
     {
-        input h (1-6), s (1-4), p (> 0), fasCari (boleh kosong)
-        ada <-- false; z <-- 0
-        while (z < jmlruang)
+        output "1.Cari Ruang Kosong  2.Tingkat Penggunaan"
+        output "3.Rekomendasi Ruang  4.Peta Jadwal 2D (. / #)  5.Kembali"
+        input pilEdit
+        if (pilEdit = 1) then
+            cariRuangKosong()
+        else if (pilEdit = 2) then
+            analisisPenggunaan()
+        else if (pilEdit = 3) then
         {
-            if (ru[z].aktif = true dan ru[z].status[h - 1][s - 1] = 0 dan ru[z].kapasitas >= p) then
+            inputHariSesi(); inputPeserta()
+            input fasCari (kosongkan jika bebas)
+            ada <-- false; z <-- 0
+            while (z < jmlruang)
             {
-                cek apakah fasCari kosong atau ada di ru[z].fasilitas[]
-                if cocok maka output rekomendasi ru[z] dan ada <-- true
+                if (ru[z].aktif = true dan ru[z].status[h - 1][s - 1] = 0 dan ru[z].kapasitas >= p) then
+                {
+                    cek fasCari kosong atau ada di ru[z].fasilitas[]
+                    jika cocok: output rekomendasi ru[z] dan ada <-- true
+                }
+                z <-- z + 1
             }
-            z <-- z + 1
+            if (ada = false) then output "Tidak ada ruang yang cocok."
+            tunggu()
         }
-        if (ada = false) then output "Tidak ada ruang yang cocok"
+        else if (pilEdit = 4) then
+        {
+            if (pilihIdx("Kode ruangan", jmlruang) dan ru[idxEdit].aktif = true) then
+            {
+                cetak peta 6 hari x 4 sesi: '#' jika terpakai (1), '.' jika kosong (0)
+                tunggu()
+            }
+        }
     }
-    else if (sub = 2) then
-    {
-        TampilRuang()
-        input kd
-        idx <-- cariKode(kd, true)
-        if (idx = -1) then return
-        cetak tabel 6 hari x 4 sesi berisi '#' jika terpakai dan '.' jika kosong
-    }
+    until (pilEdit = 5)
 }
 
 //----- PROGRAM UTAMA (main) -----
 repeat
 {
-    tampilkan menu 1 s.d. 9 dan 0 (Keluar)
+    output "1.Tambah Ruang  2.Tampil Ruang  3.Edit Ruang  4.Hapus Ruang"
+    output "5.Input Pesan   6.Tampil Pesan  7.Edit Pesan  8.Hapus Pesan"
+    output "9.Inovasi & Analisis            0.Keluar"
     input pilihan
+
     switch (pilihan)
     {
-        1 : InputData()
-        2 : TampilRuang()
-        3 : CariRuang()
-        4 : UbahRuang()
-        5 : HapusRuang()
-        6 : UrutkanRuang()
-        7 : PesanRuang()
-        8 : AnalisisRuang()
-        9 : Inovasi()
-        0 : output "Terima kasih!"
+        1 : tambahDataRuangan()
+        2 : tampilDataRuangan()
+        3 : editDataRuangan()
+        4 : hapusDataRuangan()
+        5 : inputPemesanan()
+        6 : tampilPemesanan()
+        7 : editPemesanan()
+        8 : hapusPemesanan()
+        9 : menuInovasi()
+        0 : berhenti
         default : output "Pilihan tidak valid!"
     }
 }
@@ -408,5 +486,5 @@ until (pilihan = 0)
 
 Catatan
 
-Program RUANGKELAS dibuat dalam satu file C++ dengan struktur JUDUL, KAMUS, dan DESKRIPSI. Seluruh konstanta, ADT (Ruangan dan Jadwal), serta variabel dikumpulkan di satu bagian KAMUS agar mudah dibaca. Data ruangan disimpan di array 1D ru[0..99], riwayat pemesanan di array 1D Jad[0..2399], dan jadwal tiap ruangan di array 2D status[6][4] (0 = kosong, 1 = terpakai).
-Program menyediakan menu 1-9 dan 0 keluar, meliputi input dan tampil data dalam tabel, pencarian kode/nama, ubah data, hapus logis sekaligus aktifkan ulang ruang yang dihapus, pengurutan kapasitas (ascending/descending), pemesanan dengan cek benturan dan kapasitas, riwayat, cari ruang kosong, serta analisis penggunaan lengkap dengan map jadwal 2D (0/1) dan fungsi return ADT (ambilTerpadat). Sebagai dua fitur inovasi, tersedia rekomendasi ruang otomatis sesuai kapasitas dan fasilitas serta visualisasi peta jadwal 2D ASCII (. untuk kosong dan # untuk terpakai).
+Program RUANGKELAS dibuat dalam satu file C++ dengan struktur JUDUL, KAMUS, dan DESKRIPSI. Seluruh konstanta, ADT (Ruangan dan Jadwal), serta variabel dikumpulkan di satu bagian KAMUS agar mudah dibaca. Data ruangan disimpan pada array 1D ru[0..99], riwayat pemesanan pada array 1D Jad[0..2399], dan status pemakaian tiap ruangan pada array 2D status[6][4] (0 = kosong, 1 = terpakai).
+Menu utama berisi 9 pilihan (1-9) dan 0 keluar: CRUD ruangan (1-4, termasuk hapus logis dan aktifkan ulang ruangan yang dihapus) serta CRUD pemesanan (5-8, termasuk cek benturan jadwal, cek kapasitas, dan pergeseran elemen saat hapus pesanan). Menu 9 (Inovasi & Analisis) merangkum 4 fitur: cari ruang kosong menurut hari dan sesi, analisis tingkat penggunaan lengkap dengan fungsi return ADT (ambilTerpadat), rekomendasi ruang otomatis sesuai kapasitas dan fasilitas, serta visualisasi peta jadwal 2D ASCII (. untuk kosong dan # untuk terpakai).
