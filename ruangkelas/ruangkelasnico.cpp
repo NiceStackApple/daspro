@@ -1,48 +1,38 @@
-// ===================== JUDUL =====================
-// Sistem Penjadwalan Ruangan (RUANGKELAS)
-// Author : Nico Tsaqif Ramadhanu Al Habib
+// JUDUL: Sistem Penjadwalan Ruangan (RUANGKELAS)
+// Author: Nico Tsaqif Ramadhanu Al Habib
 
 #include <iostream>
 #include <string>
 #include <iomanip>
 using namespace std;
 
-// ===================== KAMUS =====================
+// KAMUS
 const int HARI = 6, SESI = 4, MAXFAS = 15, MAXRUANG = 100;
-const int MAXJADWAL = MAXRUANG * HARI * SESI;
+int y, z, x, i, h, s, p;
+int pilihan, pilEdit, pilHapus, pilihanRuang, idxEdit, noFas;
+int jmlfas, jmlruang, jmlPesan, jmlAktif;
+int totalPakai, pakai, idxMax, maxSlot;
+double persen, totalPersen;
+string fasCari;
+char lanjut, pilKembali;
+bool ruanganValid, ok, ada;
 
 struct Ruangan {
-    string nama;
-    int kode, kapasitas;
-    string fasilitas[MAXFAS];
+    string nama, fasilitas[MAXFAS];
+    int kode, kapasitas, jumlahFasilitas;
     int jumlahTiapFasilitas[MAXFAS];
-    int jumlahFasilitas;
     int status[HARI][SESI]; // 0 = kosong, 1 = terpakai
     bool aktif;             // true = aktif, false = dihapus logis
 };
-
 struct Jadwal {
+    string namaPeminjam;
     int kodeRuang, hari, sesi, peserta;
 };
-
-// Semua variabel dikumpulkan di satu tempat (global otomatis 0 / false / "")
 Ruangan ru[MAXRUANG];
-Ruangan temp, terpadat;
-Jadwal Jad[MAXJADWAL];
+Ruangan terpadat;
+Jadwal Jad[MAXRUANG * HARI * SESI];
 
-int x, y, z, i, j, k, h, s, p;
-int jmlfas, jmlruang, jmljadwal, jmlAktif;
-int nextKode = 1;
-int pilihan, sub, pil, arah, kd, idx;
-int idxMax, maxSlot, slot, totalSlot, totalTerpakai, pakai;
-double persen, totalPersen, rataRata;
-char lanjut, yakin, lihat;
-bool ketemu, ada, tukar, ok;
-string namaCari, fasCari, nm;
-
-// ===================== DESKRIPSI =====================
-
-// ----- FUNGSI (return nilai) -----
+// DESKRIPSI
 string namaHari(int noHari) {
     if (noHari == 1) return "Senin";
     if (noHari == 2) return "Selasa";
@@ -52,48 +42,22 @@ string namaHari(int noHari) {
     if (noHari == 6) return "Sabtu";
     return "-";
 }
-
-int cariKode(int kdCari, bool hanyaAktif) {
-    k = 0;
-    while (k < jmlruang) {
-        if (ru[k].kode == kdCari && (hanyaAktif == false || ru[k].aktif == true))
-            return k;
-        k++;
-    }
-    return -1;
-}
-
-int hitungAktif() {
-    i = 0; jmlAktif = 0;
-    while (i < jmlruang) {
-        if (ru[i].aktif == true) jmlAktif++;
-        i++;
-    }
-    return jmlAktif;
-}
-
 int hitungTerpakai(Ruangan r) {
-    h = 0; slot = 0;
-    while (h < HARI) {
-        s = 0;
-        while (s < SESI) {
-            if (r.status[h][s] == 1) slot++;
-            s++;
+    int hh = 0, total = 0;
+    while (hh < HARI) {
+        int ss = 0;
+        while (ss < SESI) {
+            if (r.status[hh][ss] == 1) total++;
+            ss++;
         }
-        h++;
+        hh++;
     }
-    return slot;
+    return total;
 }
-
-double hitungPersen(Ruangan r) {
-    if (HARI * SESI == 0) return 0;
-    return (hitungTerpakai(r) * 100.0) / (HARI * SESI);
-}
-
 Ruangan ambilTerpadat() { // fungsi return 1 ADT
     i = 0; idxMax = -1; maxSlot = -1;
     while (i < jmlruang) {
-        if (ru[i].aktif == true && hitungTerpakai(ru[i]) > maxSlot) {
+        if (ru[i].aktif && hitungTerpakai(ru[i]) > maxSlot) {
             maxSlot = hitungTerpakai(ru[i]);
             idxMax = i;
         }
@@ -101,10 +65,66 @@ Ruangan ambilTerpadat() { // fungsi return 1 ADT
     }
     return ru[idxMax];
 }
-
-// ----- PROSEDUR MENU 1 - 9 -----
-void InputData() {
-    cout << "\n==== Input Data Ruangan ====\n";
+void tunggu() {
+    do {
+        cout << "\nKetik y untuk kembali...";
+        cin >> pilKembali;
+        cin.ignore();
+    } while (pilKembali != 'y' && pilKembali != 'Y');
+}
+int hitungAktif() {
+    jmlAktif = 0; i = 0;
+    while (i < jmlruang) {
+        if (ru[i].aktif)
+            jmlAktif++;
+        i++;
+    }
+    return jmlAktif;
+}
+bool listRuang(bool statusAktif) {
+    bool ketemu = false; i = 0;
+    while (i < jmlruang) {
+        if (ru[i].aktif == statusAktif) {
+            cout << ru[i].kode << ". " << ru[i].nama << " (Kap: " << ru[i].kapasitas << ")\n";
+            ketemu = true;
+        }
+        i++;
+    }
+    return ketemu;
+}
+bool pilihIdx(string pesan, int maks) {
+    cout << pesan << " (1-" << maks << ") = ";
+    cin >> idxEdit;
+    cin.ignore();
+    if (idxEdit < 1 || idxEdit > maks) {
+        cout << "Nomor tidak ditemukan!\n";
+        return false;
+    }
+    idxEdit--;
+    return true;
+}
+void inputHariSesi() {
+    cout << "\nHari: 1=Senin 2=Selasa 3=Rabu 4=Kamis 5=Jumat 6=Sabtu\n";
+    do {
+        cout << "Hari (1-" << HARI << "): ";
+        cin >> h;
+        cin.ignore();
+    } while (h < 1 || h > HARI);
+    do {
+        cout << "Sesi (1-" << SESI << "): ";
+        cin >> s;
+        cin.ignore();
+    } while (s < 1 || s > SESI);
+}
+void inputPeserta() {
+    do {
+        cout << "Jumlah peserta: ";
+        cin >> p;
+        cin.ignore();
+    } while (p <= 0);
+}
+// [Menu 1] Tambah ruangan dan fasilitas
+void tambahDataRuangan() {
     do {
         if (x >= MAXRUANG) {
             cout << "Data ruangan penuh!\n";
@@ -114,63 +134,54 @@ void InputData() {
             cout << "Nama ruangan = ";
             getline(cin, ru[x].nama);
         } while (ru[x].nama == "" || ru[x].nama == " ");
-
         do {
-            cout << "Kapasitas ruangan = ";
+            cout << "Kapasitas = ";
             cin >> ru[x].kapasitas;
         } while (ru[x].kapasitas <= 0);
-
-        ru[x].kode = nextKode;
-        nextKode++;
-        ru[x].aktif = true;
+        ru[x].kode = x + 1; ru[x].aktif = true;
         cout << "Kode ruangan = " << ru[x].kode << "\n";
-
         do {
             cout << "Jumlah fasilitas (0-" << MAXFAS << ") = ";
             cin >> jmlfas;
         } while (jmlfas < 0 || jmlfas > MAXFAS);
         cin.ignore();
-
-        ru[x].jumlahFasilitas = jmlfas;
-        y = 0;
+        ru[x].jumlahFasilitas = jmlfas; y = 0;
         while (y < jmlfas) {
-            do {
-                cout << "Fasilitas ke-" << (y + 1) << " = ";
-                getline(cin, ru[x].fasilitas[y]);
-            } while (ru[x].fasilitas[y] == "" || ru[x].fasilitas[y] == " ");
-            do {
-                cout << "Jumlahnya = ";
-                cin >> ru[x].jumlahTiapFasilitas[y];
-                cin.ignore();
-            } while (ru[x].jumlahTiapFasilitas[y] <= 0);
+            cout << "Fasilitas ke-" << (y + 1) << " = ";
+            getline(cin, ru[x].fasilitas[y]);
+            cout << "Jumlah = ";
+            cin >> ru[x].jumlahTiapFasilitas[y];
+            cin.ignore();
             y++;
         }
         x++;
         jmlruang = x;
-        cout << "Lanjut tambah ruangan? (Y/T): ";
+        cout << "Tambah lagi? (Y/T): ";
         cin >> lanjut;
         cin.ignore();
     } while (lanjut == 'Y' || lanjut == 'y');
 }
-
-void TampilRuang() {
-    if (hitungAktif() == 0) { cout << "\nBelum ada data ruangan aktif!\n"; return; }
-    cout << "\n========================================================\n"
+// [Menu 2] Tampil tabel ruangan aktif
+void tampilDataRuangan() {
+    if (hitungAktif() == 0) {
+        cout << "\nBelum ada data ruangan aktif!\n";
+        tunggu(); return;
+    }
+    cout << "========================================================\n"
          << "                    DATA " << jmlAktif << " RUANGAN\n"
          << "========================================================\n"
-         << left << setw(6) << "Kode" << setw(16) << "Nama"
-         << setw(13) << "Kapasitas" << setw(16) << "Fasilitas"
-         << setw(4) << "Jml" << "\n"
-         << "--------------------------------------------------------\n";
+         << left << setw(6) << "Kode" << setw(16) << "Nama" << setw(13) << "Kapasitas"
+         << setw(16) << "Fasilitas" << setw(4) << "Jml"
+         << "\n--------------------------------------------------------\n";
     z = 0;
     while (z < jmlruang) {
-        if (ru[z].aktif == true) {
+        if (ru[z].aktif) {
             cout << left << setw(6) << ru[z].kode
-                 << setw(16) << ru[z].nama
-                 << setw(13) << ru[z].kapasitas;
+                 << setw(16) << ru[z].nama << setw(13) << ru[z].kapasitas;
             y = 0;
             while (y < ru[z].jumlahFasilitas) {
-                if (y > 0) cout << setw(35) << "";
+                if (y > 0)
+                    cout << setw(35) << "";
                 cout << setw(16) << ru[z].fasilitas[y]
                      << setw(4) << ru[z].jumlahTiapFasilitas[y] << "\n";
                 y++;
@@ -180,254 +191,352 @@ void TampilRuang() {
         }
         z++;
     }
+    tunggu();
 }
-
-void CariRuang() {
-    if (hitungAktif() == 0) { cout << "\nBelum ada data ruangan!\n"; return; }
-    cout << "\n1. Cari Kode | 2. Cari Nama = "; cin >> sub; cin.ignore();
-    if (sub == 1) {
-        cout << "Kode ruangan = "; cin >> kd; cin.ignore();
-        idx = cariKode(kd, true);
-        if (idx == -1) cout << "Ruangan tidak ditemukan!\n";
-        else cout << "Ketemu: " << ru[idx].kode << " | " << ru[idx].nama << " | Kap: " << ru[idx].kapasitas << "\n";
-    } else if (sub == 2) {
-        ketemu = false;
-        cout << "Nama ruangan = "; getline(cin, namaCari);
-        z = 0;
-        while (z < jmlruang) {
-            if (ru[z].aktif == true && ru[z].nama == namaCari) {
-                cout << "Ketemu: " << ru[z].kode << " | " << ru[z].nama << " | Kap: " << ru[z].kapasitas << "\n";
-                ketemu = true;
-            }
-            z++;
-        }
-        if (ketemu == false) cout << "Ruangan tidak ditemukan!\n";
-    } else cout << "Pilihan tidak valid!\n";
-}
-
-void UbahRuang() {
-    if (hitungAktif() == 0) { cout << "\nBelum ada data ruangan!\n"; return; }
-    TampilRuang();
-    cout << "\nKode yang diubah = "; cin >> kd; cin.ignore();
-    idx = cariKode(kd, true);
-    if (idx == -1) { cout << "Kode tidak ditemukan!\n"; return; }
-    cout << "1. Nama | 2. Kapasitas | 3. Fasilitas = "; cin >> pil; cin.ignore();
-    switch (pil) {
-        case 1:
-            do { cout << "Nama baru = "; getline(cin, ru[idx].nama); } while (ru[idx].nama == "" || ru[idx].nama == " ");
-            break;
-        case 2:
-            do { cout << "Kapasitas baru = "; cin >> ru[idx].kapasitas; cin.ignore(); } while (ru[idx].kapasitas <= 0);
-            break;
-        case 3:
-            do { cout << "Jumlah fasilitas baru (0-" << MAXFAS << ") = "; cin >> jmlfas; } while (jmlfas < 0 || jmlfas > MAXFAS);
+// [Menu 3] Edit data ruangan aktif
+void editDataRuangan() {
+    if (hitungAktif() == 0) {
+        cout << "Belum ada ruangan aktif!\n";
+        return;
+    }
+    if (!pilihIdx("Kode ruangan", jmlruang) || !ru[idxEdit].aktif)
+        return;
+    do {
+        cout << "\nEdit " << ru[idxEdit].nama
+             << "\n1.Nama 2.Kapasitas 3.Fasilitas 4.Jumlah 5.Kembali\nPilih: ";
+        cin >> pilEdit;
+        cin.ignore();
+        if (pilEdit == 1) {
+            cout << "Nama baru = ";
+            getline(cin, ru[idxEdit].nama);
+        } else if (pilEdit == 2) {
+            cout << "Kapasitas baru = ";
+            cin >> ru[idxEdit].kapasitas;
             cin.ignore();
-            ru[idx].jumlahFasilitas = jmlfas; y = 0;
-            while (y < jmlfas) {
-                do { cout << "Fasilitas ke-" << (y + 1) << " = "; getline(cin, ru[idx].fasilitas[y]); } while (ru[idx].fasilitas[y] == "" || ru[idx].fasilitas[y] == " ");
-                do { cout << "Jumlahnya = "; cin >> ru[idx].jumlahTiapFasilitas[y]; cin.ignore(); } while (ru[idx].jumlahTiapFasilitas[y] <= 0);
-                y++;
+        } else if (pilEdit == 3 || pilEdit == 4) {
+            if (ru[idxEdit].jumlahFasilitas == 0) {
+                cout << "Belum punya fasilitas!\n";
+                continue;
             }
-            break;
-        default: cout << "Pilihan tidak valid!\n";
-    }
-}
-
-void HapusRuang() {
-    if (jmlruang == 0) { cout << "\nBelum ada data ruangan!\n"; return; }
-    cout << "\n1. Hapus (nonaktifkan) | 2. Aktifkan ulang = "; cin >> sub; cin.ignore();
-    if (sub == 1) {
-        if (hitungAktif() == 0) { cout << "Tidak ada ruangan aktif!\n"; return; }
-        TampilRuang();
-        cout << "\nKode yang dihapus = "; cin >> kd; cin.ignore();
-        idx = cariKode(kd, true);
-        if (idx == -1) { cout << "Kode tidak ditemukan!\n"; return; }
-        cout << "Yakin hapus " << ru[idx].nama << "? (Y/T): "; cin >> yakin; cin.ignore();
-        if (yakin == 'Y' || yakin == 'y') { ru[idx].aktif = false; cout << "Ruangan dinonaktifkan.\n"; }
-    } else if (sub == 2) {
-        ada = false; z = 0;
-        while (z < jmlruang) {
-            if (ru[z].aktif == false) { cout << "Kode: " << ru[z].kode << " | Nama: " << ru[z].nama << "\n"; ada = true; }
-            z++;
-        }
-        if (ada == false) { cout << "Tidak ada ruangan yang dihapus.\n"; return; }
-        cout << "Kode yang diaktifkan ulang = "; cin >> kd; cin.ignore();
-        idx = cariKode(kd, false);
-        if (idx == -1 || ru[idx].aktif == true) cout << "Kode tidak valid!\n";
-        else { ru[idx].aktif = true; cout << "Ruangan " << ru[idx].nama << " aktif kembali!\n"; }
-    } else cout << "Pilihan tidak valid!\n";
-}
-
-void UrutkanRuang() {
-    if (hitungAktif() < 2) { cout << "\nMinimal 2 ruangan aktif!\n"; return; }
-    cout << "\n1. Ascending (kecil-besar) | 2. Descending (besar-kecil) = "; cin >> arah; cin.ignore();
-    if (arah != 1 && arah != 2) { cout << "Pilihan tidak valid!\n"; return; }
-    i = 0;
-    while (i < jmlruang - 1) {
-        j = 0;
-        while (j < jmlruang - 1 - i) {
-            tukar = false;
-            if (arah == 1 && ru[j].kapasitas > ru[j + 1].kapasitas) tukar = true;
-            if (arah == 2 && ru[j].kapasitas < ru[j + 1].kapasitas) tukar = true;
-            if (tukar) { temp = ru[j]; ru[j] = ru[j + 1]; ru[j + 1] = temp; }
-            j++;
-        }
-        i++;
-    }
-    TampilRuang();
-}
-
-void PesanRuang() {
-    if (hitungAktif() == 0) { cout << "\nBelum ada ruangan aktif!\n"; return; }
-    cout << "\n1. Pesan Ruang | 2. Riwayat | 3. Cari Ruang Kosong = "; cin >> sub; cin.ignore();
-    if (sub == 1) {
-        if (jmljadwal >= MAXJADWAL) { cout << "Jadwal penuh!\n"; return; }
-        TampilRuang();
-        cout << "\nKode ruang = "; cin >> kd; cin.ignore();
-        idx = cariKode(kd, true);
-        if (idx == -1) { cout << "Kode tidak ditemukan!\n"; return; }
-        do { cout << "Hari (1=Senin..6=Sabtu) = "; cin >> h; cin.ignore(); } while (h < 1 || h > HARI);
-        do { cout << "Sesi (1-4) = "; cin >> s; cin.ignore(); } while (s < 1 || s > SESI);
-        do { cout << "Jumlah peserta = "; cin >> p; cin.ignore(); } while (p <= 0);
-        if (ru[idx].status[h - 1][s - 1] == 1) cout << "DITOLAK: Jadwal bentrok!\n";
-        else if (p > ru[idx].kapasitas) cout << "DITOLAK: Kapasitas kurang!\n";
-        else {
-            ru[idx].status[h - 1][s - 1] = 1;
-            Jad[jmljadwal].kodeRuang = kd; Jad[jmljadwal].hari = h;
-            Jad[jmljadwal].sesi = s; Jad[jmljadwal].peserta = p; jmljadwal++;
-            cout << "BERHASIL: Ruangan dipesan!\n";
-        }
-    } else if (sub == 2) {
-        if (jmljadwal == 0) { cout << "Belum ada pesanan.\n"; return; }
-        z = 0;
-        while (z < jmljadwal) {
-            idx = cariKode(Jad[z].kodeRuang, true);
-            nm = "(nonaktif)";
-            if (idx != -1) nm = ru[idx].nama;
-            cout << (z + 1) << ". Kode " << Jad[z].kodeRuang << " (" << nm << ") - "
-                 << namaHari(Jad[z].hari) << " S" << Jad[z].sesi << " - " << Jad[z].peserta << " org\n";
-            z++;
-        }
-    } else if (sub == 3) {
-        do { cout << "Hari (1-6) = "; cin >> h; cin.ignore(); } while (h < 1 || h > HARI);
-        do { cout << "Sesi (1-4) = "; cin >> s; cin.ignore(); } while (s < 1 || s > SESI);
-        ada = false; z = 0;
-        while (z < jmlruang) {
-            if (ru[z].aktif == true && ru[z].status[h - 1][s - 1] == 0) {
-                cout << "- Kode " << ru[z].kode << " | " << ru[z].nama << " (Kap: " << ru[z].kapasitas << ")\n";
-                ada = true;
+            cout << "No fasilitas (1-" << ru[idxEdit].jumlahFasilitas << ") = ";
+            cin >> noFas;
+            cin.ignore();
+            if (noFas < 1 || noFas > ru[idxEdit].jumlahFasilitas) {
+                cout << "Nomor tidak valid!\n";
+                continue;
             }
-            z++;
+            if (pilEdit == 3) {
+                cout << "Fasilitas baru = ";
+                getline(cin, ru[idxEdit].fasilitas[noFas - 1]);
+            } else {
+                cout << "Jumlah baru = ";
+                cin >> ru[idxEdit].jumlahTiapFasilitas[noFas - 1];
+                cin.ignore();
+            }
+        } else if (pilEdit != 5) {
+            cout << "Pilihan tidak valid!\n";
         }
-        if (ada == false) cout << "Tidak ada ruang kosong.\n";
-    } else cout << "Pilihan tidak valid!\n";
+    } while (pilEdit != 5);
 }
-
-void AnalisisRuang() {
-    if (hitungAktif() == 0) { cout << "\nBelum ada ruangan aktif!\n"; return; }
-    totalSlot = HARI * SESI; totalTerpakai = 0; totalPersen = 0;
-    cout << "\n==== ANALISIS PENGGUNAAN ====\n"
-         << left << setw(6) << "Kode" << setw(16) << "Nama" << setw(12) << "Terpakai" << "Persen\n";
+// [Menu 4] Hapus logis & aktifkan ulang ruangan
+void hapusDataRuangan() {
+    if (jmlruang == 0) {
+        cout << "Belum ada data ruangan!\n";
+        return;
+    }
+    do {
+        cout << "\n1.Nonaktifkan  2.Aktifkan ulang  3.Kembali\nPilih: ";
+        cin >> pilHapus;
+        cin.ignore();
+        if (pilHapus == 1 || pilHapus == 2) {
+            bool target = (pilHapus == 1);
+            if (!listRuang(target)) {
+                cout << "Daftar kosong!\n";
+                continue;
+            }
+            if (!pilihIdx("Kode ruangan", jmlruang) || ru[idxEdit].aktif != target)
+                continue;
+            cout << "Konfirmasi " << ru[idxEdit].nama << "? (Y/T): ";
+            cin >> lanjut;
+            cin.ignore();
+            if (lanjut == 'Y' || lanjut == 'y') {
+                ru[idxEdit].aktif = !target; // hapus logis tanpa jmlruang--
+                cout << "Status berhasil diubah!\n";
+            }
+        } else if (pilHapus != 3) {
+            cout << "Pilihan tidak valid!\n";
+        }
+    } while (pilHapus != 3);
+}
+// [Menu 5] Input pemesanan ruang
+void inputPemesanan() {
+    if (hitungAktif() == 0 || jmlPesan >= MAXRUANG * HARI * SESI) {
+        cout << "Tidak ada ruang aktif atau jadwal penuh!\n";
+        return;
+    }
+    cout << "\nNama Peminjam: ";
+    getline(cin, Jad[jmlPesan].namaPeminjam);
+    ruanganValid = false;
+    while (!ruanganValid) {
+        listRuang(true);
+        cout << "Pilih nomor ruangan: ";
+        cin >> pilihanRuang;
+        cin.ignore();
+        if (pilihanRuang >= 1 && pilihanRuang <= jmlruang && ru[pilihanRuang - 1].aktif)
+            ruanganValid = true;
+        else
+            cout << "Ruangan tidak valid!\n";
+    }
+    inputHariSesi();
+    inputPeserta();
+    if (ru[pilihanRuang - 1].status[h - 1][s - 1] == 1)
+        cout << "DITOLAK: Jadwal bentrok!\n";
+    else if (p > ru[pilihanRuang - 1].kapasitas)
+        cout << "DITOLAK: Kapasitas kurang!\n";
+    else {
+        ru[pilihanRuang - 1].status[h - 1][s - 1] = 1;
+        Jad[jmlPesan].kodeRuang = ru[pilihanRuang - 1].kode;
+        Jad[jmlPesan].hari = h; Jad[jmlPesan].sesi = s; Jad[jmlPesan].peserta = p;
+        jmlPesan++;
+        cout << "Pemesanan berhasil! (ID: " << jmlPesan << ")\n";
+    }
+    tunggu();
+}
+// [Menu 6] Tampil tabel pemesanan
+void tampilPemesanan() {
+    if (jmlPesan == 0) {
+        cout << "\nBelum ada pemesanan!\n";
+        tunggu(); return;
+    }
+    cout << "========================================================\n"
+         << "                  DATA " << jmlPesan << " PEMESANAN\n"
+         << "========================================================\n"
+         << left << setw(4) << "ID" << setw(16) << "Peminjam" << setw(14) << "Ruangan"
+         << setw(8) << "Hari" << setw(6) << "Sesi" << setw(8) << "Peserta"
+         << "\n--------------------------------------------------------\n";
     z = 0;
+    while (z < jmlPesan) {
+        cout << left << setw(4) << (z + 1) << setw(16) << Jad[z].namaPeminjam
+             << setw(14) << ru[Jad[z].kodeRuang - 1].nama
+             << setw(8) << Jad[z].hari << setw(6) << Jad[z].sesi
+             << setw(8) << Jad[z].peserta << "\n";
+        z++;
+    }
+    tunggu();
+}
+// [Menu 7] Edit pemesanan (cek slot baru dulu sebelum lepas slot lama)
+void editPemesanan() {
+    if (jmlPesan == 0) {
+        cout << "\nBelum ada pemesanan!\n";
+        tunggu(); return;
+    }
+    if (!pilihIdx("ID pemesanan", jmlPesan))
+        return;
+    do {
+        cout << "\nEdit " << Jad[idxEdit].namaPeminjam
+             << "\n1.Nama 2.Ruangan 3.Hari&Sesi 4.Peserta 5.Kembali\nPilih: ";
+        cin >> pilEdit;
+        cin.ignore();
+        if (pilEdit == 1) {
+            cout << "Nama baru = ";
+            getline(cin, Jad[idxEdit].namaPeminjam);
+        } else if (pilEdit == 2) {
+            listRuang(true);
+            cout << "No ruangan baru = ";
+            cin >> pilihanRuang;
+            cin.ignore();
+            h = Jad[idxEdit].hari;
+            s = Jad[idxEdit].sesi;
+            if (pilihanRuang < 1 || pilihanRuang > jmlruang || !ru[pilihanRuang - 1].aktif)
+                cout << "Ruangan tidak valid!\n";
+            else if (ru[pilihanRuang - 1].status[h - 1][s - 1] == 1)
+                cout << "DITOLAK: Jadwal bentrok!\n";
+            else if (Jad[idxEdit].peserta > ru[pilihanRuang - 1].kapasitas)
+                cout << "DITOLAK: Kapasitas kurang!\n";
+            else {
+                ru[Jad[idxEdit].kodeRuang - 1].status[h - 1][s - 1] = 0;
+                ru[pilihanRuang - 1].status[h - 1][s - 1] = 1;
+                Jad[idxEdit].kodeRuang = ru[pilihanRuang - 1].kode;
+                cout << "Ruangan diubah!\n";
+            }
+        } else if (pilEdit == 3) {
+            inputHariSesi();
+            pilihanRuang = Jad[idxEdit].kodeRuang;
+            if (ru[pilihanRuang - 1].status[h - 1][s - 1] == 1)
+                cout << "DITOLAK: Jadwal bentrok!\n";
+            else {
+                ru[pilihanRuang - 1].status[Jad[idxEdit].hari - 1][Jad[idxEdit].sesi - 1] = 0;
+                ru[pilihanRuang - 1].status[h - 1][s - 1] = 1;
+                Jad[idxEdit].hari = h;
+                Jad[idxEdit].sesi = s;
+                cout << "Hari & sesi diubah!\n";
+            }
+        } else if (pilEdit == 4) {
+            inputPeserta();
+            if (p > ru[Jad[idxEdit].kodeRuang - 1].kapasitas)
+                cout << "DITOLAK: Kapasitas kurang!\n";
+            else
+                Jad[idxEdit].peserta = p;
+        } else if (pilEdit != 5) {
+            cout << "Pilihan tidak valid!\n";
+        }
+    } while (pilEdit != 5);
+}
+// [Menu 8] Hapus pemesanan (kosongkan slot 2D & geser elemen Jad[])
+void hapusPemesanan() {
+    if (jmlPesan == 0) {
+        cout << "\nBelum ada pemesanan!\n";
+        tunggu(); return;
+    }
+    if (!pilihIdx("ID pemesanan dihapus", jmlPesan))
+        return;
+    cout << "Yakin hapus " << Jad[idxEdit].namaPeminjam << "? (Y/T): ";
+    cin >> lanjut;
+    cin.ignore();
+    if (lanjut == 'Y' || lanjut == 'y') {
+        ru[Jad[idxEdit].kodeRuang - 1].status[Jad[idxEdit].hari - 1][Jad[idxEdit].sesi - 1] = 0;
+        i = idxEdit;
+        while (i < jmlPesan - 1) {
+            Jad[i] = Jad[i + 1]; i++;
+        }
+        jmlPesan--;
+        cout << "Pemesanan dihapus & jadwal kosong kembali!\n";
+    }
+    tunggu();
+}
+// [Menu 9] Cari ruang kosong menurut hari dan sesi (Poin 04)
+void cariRuangKosong() {
+    if (hitungAktif() == 0) {
+        cout << "\nBelum ada ruangan aktif!\n";
+        tunggu(); return;
+    }
+    inputHariSesi();
+    cout << "\nRuang kosong pada " << namaHari(h) << " Sesi " << s << ":\n";
+    ada = false; z = 0;
     while (z < jmlruang) {
-        if (ru[z].aktif == true) {
-            pakai = hitungTerpakai(ru[z]);
-            persen = hitungPersen(ru[z]);
-            totalTerpakai += pakai;
-            totalPersen += persen;
-            cout << left << setw(6) << ru[z].kode << setw(16) << ru[z].nama
-                 << pakai << "/" << setw(10) << totalSlot << fixed << setprecision(1) << persen << "%\n";
+        if (ru[z].aktif && ru[z].status[h - 1][s - 1] == 0) {
+            cout << "- Kode " << ru[z].kode << " | " << ru[z].nama
+                 << " (Kap: " << ru[z].kapasitas << ")\n";
+            ada = true;
         }
         z++;
     }
-    rataRata = totalPersen / jmlAktif;
-    terpadat = ambilTerpadat();
-    cout << "Total terpakai : " << totalTerpakai << "\n"
-         << "Rata-rata      : " << fixed << setprecision(1) << rataRata << "%\n"
-         << "Terpadat       : " << terpadat.nama << " (" << hitungPersen(terpadat) << "%)\n";
-
-    cout << "Lihat map jadwal 2D (0/1)? (Y/T): "; cin >> lihat; cin.ignore();
-    if (lihat == 'Y' || lihat == 'y') {
-        cout << "Kode ruangan = "; cin >> kd; cin.ignore();
-        idx = cariKode(kd, true);
-        if (idx == -1) { cout << "Kode tidak ditemukan!\n"; return; }
-        cout << "\nMap " << ru[idx].nama << " (0=kosong, 1=terpakai)\nHari      S1  S2  S3  S4\n";
-        h = 0;
-        while (h < HARI) {
-            cout << left << setw(10) << namaHari(h + 1);
-            s = 0;
-            while (s < SESI) { cout << ru[idx].status[h][s] << "   "; s++; }
-            cout << "\n"; h++;
-        }
+    if (!ada)
+        cout << "Tidak ada ruang kosong di hari dan sesi tersebut.\n";
+    tunggu();
+}
+// [Menu 10] Hitung tingkat penggunaan ruang (Poin 05)
+void analisisPenggunaan() {
+    if (hitungAktif() == 0) {
+        cout << "\nBelum ada ruangan aktif!\n";
+        tunggu(); return;
     }
-}
-
-void Inovasi() {
-    if (hitungAktif() == 0) { cout << "\nBelum ada ruangan aktif!\n"; return; }
-    cout << "\n1. Rekomendasi Ruang | 2. Peta Jadwal 2D (. / #) = "; cin >> sub; cin.ignore();
-    if (sub == 1) {
-        do { cout << "Hari (1-6) = "; cin >> h; cin.ignore(); } while (h < 1 || h > HARI);
-        do { cout << "Sesi (1-4) = "; cin >> s; cin.ignore(); } while (s < 1 || s > SESI);
-        do { cout << "Peserta = "; cin >> p; cin.ignore(); } while (p <= 0);
-        cout << "Fasilitas wajib (Enter jika bebas) = "; getline(cin, fasCari);
-        ada = false; z = 0;
-        while (z < jmlruang) {
-            if (ru[z].aktif == true && ru[z].status[h - 1][s - 1] == 0 && ru[z].kapasitas >= p) {
-                ok = (fasCari == ""); y = 0;
-                while (y < ru[z].jumlahFasilitas) {
-                    if (ru[z].fasilitas[y] == fasCari) ok = true;
-                    y++;
-                }
-                if (ok) {
-                    cout << "- Kode " << ru[z].kode << " | " << ru[z].nama << " (Kap: " << ru[z].kapasitas << ")\n";
-                    ada = true;
-                }
-            }
-            z++;
+    totalPakai = 0; totalPersen = 0;
+    cout << "\n==== TINGKAT PENGGUNAAN RUANG ====\n"
+         << left << setw(6) << "Kode" << setw(16) << "Nama"
+         << setw(12) << "Terpakai" << "Persen\n";
+    z = 0;
+    while (z < jmlruang) {
+        if (ru[z].aktif) {
+            pakai = hitungTerpakai(ru[z]);
+            persen = (pakai * 100.0) / (HARI * SESI);
+            totalPakai += pakai;
+            totalPersen += persen;
+            cout << left << setw(6) << ru[z].kode << setw(16) << ru[z].nama
+                 << pakai << "/" << setw(10) << (HARI * SESI)
+                 << fixed << setprecision(1) << persen << "%\n";
         }
-        if (ada == false) cout << "Tidak ada ruang yang cocok.\n";
-    } else if (sub == 2) {
-        TampilRuang();
-        cout << "Kode ruangan = "; cin >> kd; cin.ignore();
-        idx = cariKode(kd, true);
-        if (idx == -1) { cout << "Kode tidak ditemukan!\n"; return; }
-        cout << "\nPeta " << ru[idx].nama << " (.=kosong, #=terpakai)\nHari      S1  S2  S3  S4\n";
-        h = 0;
-        while (h < HARI) {
-            cout << left << setw(10) << namaHari(h + 1);
-            s = 0;
-            while (s < SESI) {
-                if (ru[idx].status[h][s] == 1) cout << "#   ";
-                else cout << ".   ";
-                s++;
-            }
-            cout << "\n"; h++;
-        }
-    } else cout << "Pilihan tidak valid!\n";
+        z++;
+    }
+    terpadat = ambilTerpadat();
+    cout << "Total terpakai : " << totalPakai << "\n"
+         << "Rata-rata      : " << fixed << setprecision(1) << (totalPersen / jmlAktif) << "%\n"
+         << "Terpadat       : " << terpadat.nama << " ("
+         << fixed << setprecision(1) << ((hitungTerpakai(terpadat) * 100.0) / (HARI * SESI)) << "%)\n";
+    tunggu();
 }
-
-// ----- PROGRAM UTAMA -----
+// [Menu 9] Inovasi & Analisis (sub-menu: Ruang Kosong, Penggunaan, Rekomendasi, Peta 2D)
+void menuInovasi() {
+    if (hitungAktif() == 0) {
+        cout << "\nBelum ada ruangan aktif!\n";
+        tunggu(); return;
+    }
+    do {
+        cout << "\n==== INOVASI & ANALISIS ====\n"
+             << "1.Cari Ruang Kosong  2.Tingkat Penggunaan\n"
+             << "3.Rekomendasi Ruang  4.Peta Jadwal 2D (. / #)  5.Kembali\nPilih: ";
+        cin >> pilEdit;
+        cin.ignore();
+        if (pilEdit == 1) {
+            cariRuangKosong();
+        } else if (pilEdit == 2) {
+            analisisPenggunaan();
+        } else if (pilEdit == 3) {
+            inputHariSesi();
+            inputPeserta();
+            cout << "Fasilitas wajib (Enter jika bebas): ";
+            getline(cin, fasCari);
+            ada = false; z = 0;
+            while (z < jmlruang) {
+                if (ru[z].aktif && ru[z].status[h - 1][s - 1] == 0 && ru[z].kapasitas >= p) {
+                    ok = (fasCari == ""); y = 0;
+                    while (y < ru[z].jumlahFasilitas) {
+                        if (ru[z].fasilitas[y] == fasCari) ok = true;
+                        y++;
+                    }
+                    if (ok) {
+                        cout << "REKOMENDASI -> " << ru[z].kode << " | " << ru[z].nama
+                             << " (Kap: " << ru[z].kapasitas << ")\n";
+                        ada = true;
+                    }
+                }
+                z++;
+            }
+            if (!ada)
+                cout << "Tidak ada ruang yang cocok.\n";
+            tunggu();
+        } else if (pilEdit == 4) {
+            if (!pilihIdx("Kode ruangan", jmlruang) || !ru[idxEdit].aktif)
+                continue;
+            cout << "\nPeta " << ru[idxEdit].nama << " (.=kosong, #=terpakai)\nHari      S1  S2  S3  S4\n";
+            h = 0;
+            while (h < HARI) {
+                cout << left << setw(10) << namaHari(h + 1);
+                s = 0;
+                while (s < SESI) {
+                    if (ru[idxEdit].status[h][s] == 1) cout << "#   ";
+                    else cout << ".   ";
+                    s++;
+                }
+                cout << "\n";
+                h++;
+            }
+            tunggu();
+        } else if (pilEdit != 5) {
+            cout << "Pilihan tidak valid!\n";
+        }
+    } while (pilEdit != 5);
+}
+// PROGRAM UTAMA
 int main() {
     do {
-        cout << "\n=== SELAMAT DATANG DI RUANGKELAS NICO ===\n"
-             << "1. Input data ruangan\n2. Tampil data ruangan\n3. Cari ruangan\n"
-             << "4. Ubah data ruangan\n5. Hapus / aktifkan ulang ruangan\n"
-             << "6. Urutkan ruangan (kapasitas)\n7. Pesan / riwayat / ruang kosong\n"
-             << "8. Analisis & map 0/1\n9. Inovasi (rekomendasi & peta ASCII)\n0. Keluar\n"
-             << "Pilihan: ";
+        cout << "\n=== RUANGKELAS NICO ===\n"
+             << "1.Tambah Ruang  2.Tampil Ruang  3.Edit Ruang  4.Hapus Ruang\n"
+             << "5.Input Pesan   6.Tampil Pesan  7.Edit Pesan  8.Hapus Pesan\n"
+             << "9.Inovasi & Analisis            0.Keluar\nPilih: ";
         cin >> pilihan;
         cin.ignore();
         switch (pilihan) {
-            case 1: InputData(); break;
-            case 2: TampilRuang(); break;
-            case 3: CariRuang(); break;
-            case 4: UbahRuang(); break;
-            case 5: HapusRuang(); break;
-            case 6: UrutkanRuang(); break;
-            case 7: PesanRuang(); break;
-            case 8: AnalisisRuang(); break;
-            case 9: Inovasi(); break;
-            case 0: cout << "Terima kasih!\n"; break;
+            case 1: tambahDataRuangan(); break;
+            case 2: tampilDataRuangan(); break;
+            case 3: editDataRuangan(); break;
+            case 4: hapusDataRuangan(); break;
+            case 5: inputPemesanan(); break;
+            case 6: tampilPemesanan(); break;
+            case 7: editPemesanan(); break;
+            case 8: hapusPemesanan(); break;
+            case 9: menuInovasi(); break;
+            case 0: return 0;
             default: cout << "Pilihan tidak valid!\n";
         }
     } while (pilihan != 0);
