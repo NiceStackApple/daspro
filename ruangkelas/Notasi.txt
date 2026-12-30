@@ -14,10 +14,10 @@ const MAXRUANG <-- 100
 
 Ruangan = record
     nama : string
-    fasilitas[0...14] : array of string
+    fasilitas[MAXFAS] : array of string
     kode, kapasitas, jumlahFasilitas : integer
-    jumlahTiapFasilitas[0...14] : array of integer
-    status[0...5][0...3] : array of integer
+    jumlahTiapFasilitas[MAXFAS] : array of integer
+    status[HARI][SESI] : array of integer
     aktif : boolean
 end record
 
@@ -27,9 +27,9 @@ Jadwal = record
 end record
 
 //Seluruh variabel dikumpulkan di satu tempat
-ru[0...99] : array of Ruangan
+ru[MAXRUANG] : array of Ruangan
 terpadat : Ruangan
-Jad[0...2399] : array of Jadwal
+Jad[MAXRUANG * HARI * SESI] : array of Jadwal
 
 y, z, x, i, h, s, p : integer
 pilihan, pilEdit, pilHapus, pilihanRuang, idxEdit, noFas : integer
@@ -486,5 +486,5 @@ until (pilihan = 0)
 
 Catatan
 
-Program RUANGKELAS dibuat dalam satu file C++ dengan struktur JUDUL, KAMUS, dan DESKRIPSI. Seluruh konstanta, ADT (Ruangan dan Jadwal), serta variabel dikumpulkan di satu bagian KAMUS agar mudah dibaca. Data ruangan disimpan pada array 1D ru[0..99], riwayat pemesanan pada array 1D Jad[0..2399], dan status pemakaian tiap ruangan pada array 2D status[6][4] (0 = kosong, 1 = terpakai).
+Program RUANGKELAS dibuat dalam satu file C++ dengan struktur JUDUL, KAMUS, dan DESKRIPSI. Seluruh konstanta, ADT (Ruangan dan Jadwal), serta variabel dikumpulkan di satu bagian KAMUS agar mudah dibaca. Data ruangan disimpan pada array 1D ru[MAXRUANG], riwayat pemesanan pada array 1D Jad[MAXRUANG * HARI * SESI], dan status pemakaian tiap ruangan pada array 2D status[HARI][SESI] (0 = kosong, 1 = terpakai).
 Menu utama berisi 9 pilihan (1-9) dan 0 keluar: CRUD ruangan (1-4, termasuk hapus logis dan aktifkan ulang ruangan yang dihapus) serta CRUD pemesanan (5-8, termasuk cek benturan jadwal, cek kapasitas, dan pergeseran elemen saat hapus pesanan). Menu 9 (Inovasi & Analisis) merangkum 4 fitur: cari ruang kosong menurut hari dan sesi, analisis tingkat penggunaan lengkap dengan fungsi return ADT (ambilTerpadat), rekomendasi ruang otomatis sesuai kapasitas dan fasilitas, serta visualisasi peta jadwal 2D ASCII (. untuk kosong dan # untuk terpakai).
