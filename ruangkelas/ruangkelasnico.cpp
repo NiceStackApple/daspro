@@ -1,5 +1,6 @@
-// JUDUL: Sistem Penjadwalan Ruangan (RUANGKELAS)
-// Author: Nico Tsaqif Ramadhanu Al Habib
+// JUDUL  : Sistem Penjadwalan Ruangan (RUANGKELAS)
+// Author : Nico Tsaqif Ramadhanu Al Habib
+// NIM    : A11.2026.16637
 
 #include <iostream>
 #include <string>
@@ -21,8 +22,8 @@ struct Ruangan {
     string nama, fasilitas[MAXFAS];
     int kode, kapasitas, jumlahFasilitas;
     int jumlahTiapFasilitas[MAXFAS];
-    int status[HARI][SESI]; // 0 = kosong, 1 = terpakai
-    bool aktif;             // true = aktif, false = dihapus logis
+    int status[HARI][SESI]; 
+    bool aktif;             
 };
 struct Jadwal {
     string namaPeminjam;
@@ -54,7 +55,7 @@ int hitungTerpakai(Ruangan r) {
     }
     return total;
 }
-Ruangan ambilTerpadat() { // fungsi return 1 ADT
+Ruangan ambilTerpadat() { 
     i = 0; idxMax = -1; maxSlot = -1;
     while (i < jmlruang) {
         if (ru[i].aktif && hitungTerpakai(ru[i]) > maxSlot) {
@@ -260,7 +261,7 @@ void hapusDataRuangan() {
             cin >> lanjut;
             cin.ignore();
             if (lanjut == 'Y' || lanjut == 'y') {
-                ru[idxEdit].aktif = !target; // hapus logis tanpa jmlruang--
+                ru[idxEdit].aktif = !target; 
                 cout << "Status berhasil diubah!\n";
             }
         } else if (pilHapus != 3) {
@@ -324,7 +325,7 @@ void tampilPemesanan() {
     }
     tunggu();
 }
-// [Menu 7] Edit pemesanan (cek slot baru dulu sebelum lepas slot lama)
+// [Menu 7] Edit pemesanan 
 void editPemesanan() {
     if (jmlPesan == 0) {
         cout << "\nBelum ada pemesanan!\n";
@@ -382,7 +383,7 @@ void editPemesanan() {
         }
     } while (pilEdit != 5);
 }
-// [Menu 8] Hapus pemesanan (kosongkan slot 2D & geser elemen Jad[])
+// [Menu 8] Hapus pemesanan 
 void hapusPemesanan() {
     if (jmlPesan == 0) {
         cout << "\nBelum ada pemesanan!\n";
@@ -404,7 +405,7 @@ void hapusPemesanan() {
     }
     tunggu();
 }
-// [Menu 9] Cari ruang kosong menurut hari dan sesi (Poin 04)
+// [Menu 9] Cari ruang kosong menurut hari dan sesi
 void cariRuangKosong() {
     if (hitungAktif() == 0) {
         cout << "\nBelum ada ruangan aktif!\n";
@@ -425,7 +426,7 @@ void cariRuangKosong() {
         cout << "Tidak ada ruang kosong di hari dan sesi tersebut.\n";
     tunggu();
 }
-// [Menu 10] Hitung tingkat penggunaan ruang (Poin 05)
+// [Menu 10] Hitung tingkat penggunaan ruang 
 void analisisPenggunaan() {
     if (hitungAktif() == 0) {
         cout << "\nBelum ada ruangan aktif!\n";
@@ -455,7 +456,7 @@ void analisisPenggunaan() {
          << fixed << setprecision(1) << ((hitungTerpakai(terpadat) * 100.0) / (HARI * SESI)) << "%)\n";
     tunggu();
 }
-// [Menu 9] Inovasi & Analisis (sub-menu: Ruang Kosong, Penggunaan, Rekomendasi, Peta 2D)
+// [Menu 9] Inovasi & Analisis
 void menuInovasi() {
     if (hitungAktif() == 0) {
         cout << "\nBelum ada ruangan aktif!\n";
